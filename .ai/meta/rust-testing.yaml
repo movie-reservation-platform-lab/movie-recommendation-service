@@ -1,3 +1,0 @@
-type: skill
-skillName: rust-testing
-description: "Use for recommendation service tests, including Axum handlers, test doubles and fixtures, Cargo test-support features, telemetry contracts, and container health."

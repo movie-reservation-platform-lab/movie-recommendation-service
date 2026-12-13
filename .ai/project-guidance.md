@@ -26,7 +26,12 @@ recommendation behavior, and OpenTelemetry traces, metrics, and structured logs.
   application metrics.
 - `src/http/`: routes, input validation, response mapping, context and demo auth.
 - `Dockerfile`: immutable service artifact and health-check contract.
-- `.ai/`: canonical AI guidance, skills, and read-only review agents.
+- `.ai/`: source of truth for AI guidance, rules, skills, and review agents.
+  `python3 .ai/render.py` generates `AGENTS.md`, `GEMINI.md`, and the
+  tool-specific folders; `python3 .ai/render.py --check` reports stale outputs.
+  Edit `.ai/`, never the generated files. Skills come from a shared catalog
+  pinned in `.ai/bundle-lock.json`; put repository-specific additions to a
+  catalog skill in `.ai/overlays/<skill>.md` instead of editing the skill.
 
 ## Development Commands
 

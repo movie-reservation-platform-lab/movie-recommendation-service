@@ -1,24 +1,26 @@
 ---
 name: rust-testing
-description: Use when writing or reviewing Rust tests for this recommendation service, including Axum handlers, catalog and ranking failures, test doubles and fixtures, Cargo test-support features, paused Tokio time, telemetry contracts, and container health.
+description: Create, organise, refactor, review, or explain Rust tests for services and libraries, including test doubles and fixtures, feature-gated test support, in-process Axum router tests, paused Tokio time, telemetry contracts, and smoke tests.
+license: MIT-0
+metadata:
+  routing-tier: balanced
+  routing-effort: medium
 ---
 
 # Rust Testing
 
-Choose the smallest test boundary that proves the behavior.
+Choose the smallest test boundary that proves the behaviour. Before refactoring,
+treat the existing router and failure-path tests as the regression suite.
 
-Treat router and fault-path tests from `axum_tools_random_api@3ea72f3` as the
-starting regression suite. Preserve current contracts while replacing retired request-fault tests with
-deterministic catalog/error cases.
+## Layers
 
-## Test Layers
-
-- Unit tests: recommendation rules, bounds/defaults, rating calibration, trace
-  parsing, and response/error mapping.
-- Handler tests: call an in-process Axum `Router` with `tower::ServiceExt` and
-  assert status, headers, and JSON without binding a port.
-- Async tests: use `#[tokio::test]` only when behavior is genuinely async.
-- Smoke tests: start the built process/container separately to prove health,
+- **Unit:** domain rules, bounds and defaults, parsing, and response/error mapping
+  as ordinary functions (`#[cfg(test)] mod tests`).
+- **Handler:** call an in-process Axum `Router` with `tower::ServiceExt::oneshot`
+  and assert status, headers, and JSON without binding a port.
+- **Async:** use `#[tokio::test]` only when the behaviour is genuinely async.
+- **Integration:** `tests/` crates for public API behaviour across modules.
+- **Smoke:** start the built binary or container separately to check health,
   readiness, shutdown, and exporter configuration.
 
 ## Test doubles and fixtures
@@ -54,30 +56,28 @@ deterministic catalog/error cases.
 
 ## Determinism
 
-- Use table-driven cases for bounds, defaults, and catalog snapshot outcomes.
-- Prefer paused Tokio time for controlled delays and timeout behavior.
-- Avoid real sleeps and external network calls in ordinary tests.
-- Give each test fresh state; serialize only tests that truly share global
-  telemetry/process state.
+- Use table-driven cases for bounds, defaults, and enumerated outcomes.
+- Use paused Tokio time (`start_paused = true`, `tokio::time::advance`) for delays and timeouts.
+- Avoid real sleeps, randomness without a fixed seed, and external network calls in ordinary tests.
+- Give each test fresh state. Serialise only tests that truly share global
+  telemetry or process state.
+- Do not make statistical assertions about random behaviour. Inject the source of randomness instead.
 
-## Observability Coverage
+## Observability
 
-- Test traceparent parsing and rejection of malformed/all-zero IDs.
-- Assert stable response correlation fields where public.
-- Test metric attribute construction as bounded data rather than relying on a
-  live collector.
+- Test `traceparent` parsing, including rejection of malformed and all-zero IDs.
+- Test metric attribute construction as bounded data rather than relying on a live collector.
 - Capture emitted telemetry with an in-memory OpenTelemetry exporter or a scoped
-  tracing subscriber. Flush buffered exports before asserting the captured data.
+  tracing subscriber. Assert relevant attributes and events, and flush buffered
+  exports before inspecting them.
 - Keep exporter integration as a separate smoke boundary.
 
-## Failure Coverage
+## Failure coverage
 
-- Invalid and extreme query inputs.
-- Every catalog snapshot, successful and failed ranking, metadata noninterference.
-- Canonical-build success and failure paths; no statistical assertions.
-- Missing or malformed propagation headers.
-- Telemetry disabled or exporter setup failure.
-- Graceful shutdown and health/readiness contracts where changed.
+- Invalid and extreme inputs, plus missing or malformed propagation headers.
+- Every enumerated error variant and its public mapping.
+- Telemetry disabled, and exporter setup failure.
+- Graceful shutdown and health/readiness contracts when they change.
 
-Run focused tests during development, then `cargo fmt --all -- --check`, Clippy
-with warnings denied, and `cargo test --all-targets`.
+Run focused tests while developing, then `cargo fmt --all -- --check`,
+`cargo clippy --all-targets -- -D warnings`, and `cargo test --all-targets`.

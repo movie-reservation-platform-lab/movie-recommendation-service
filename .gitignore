@@ -13,12 +13,16 @@ target
 # Contains mutation testing data
 **/mutants.out*/
 
-# Generated from the canonical .ai/ guidance.
+# Generated from the canonical .ai/ guidance by .ai/render.py.
+/.agents/
 .claude/
 .codex/
 .cursor/
 .gemini/
 .roo/
+
+# Local feedback on catalog skills; the skill-bundle maintainer collects it.
+/.ai/feedback/
 
 # Python
 .venv
